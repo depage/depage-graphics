@@ -1,194 +1,171 @@
-depage-graphics
-===============
+# depage-graphics
 
-depage-graphics is a helper class to get resized and optimized images
-and thumbnails.
+**Resizing and optimizing images.**
 
-[![Latest Stable Version](https://poser.pugx.org/depage/graphics/v/stable.png)](https://packagist.org/packages/depage/graphics) [![Build Status](https://travis-ci.org/depage/depage-graphics.png?branch=master)](https://travis-ci.org/depage/depage-graphics)
+depage-graphics resizes, crops and thumbs an image with whichever tool the
+server has — the gd extension, imagick, or the imagemagick and graphicsmagick
+binaries. `Imgurl` does the same for an url, which is what a page that shows
+thumbnails needs.
 
-Features
---------
+## Features
 
-- supports gd as basic image resizing method
-- support imagemagick and graphicsmagick binaries for better image quality support
-- support external tools to optimize images like
-    - jpegtran
-    - jpegoptim
-    - optipng
-    - pngcrush
-- composer support
+- **Four backends.** `gd` needs nothing, `imagick` is the php extension, and
+  `im` and `gm` shell out to the imagemagick and graphicsmagick binaries. The
+  last two fall back to gd when the binary is missing.
+- **An action chain.** `addResize()`, `addCrop()`, `addThumb()`,
+  `addThumbfill()` and `addBackground()` all return the graphics object, so a
+  job is one expression and the actions run in order.
+- **Formats.** jpg, jpeg, png, gif and webp are read and written by every
+  backend; imagick also reads tif, tiff, pdf and eps.
+- **Optimizers.** `jpegtran`, `jpegoptim`, `optipng` and `pngcrush` are run
+  over the result when they are installed.
+- **A memory limit.** The imagick limits are set per instance, so a large image
+  cannot take the process down.
+- **Url rendering.** `Imgurl` reads the actions out of the url, writes the
+  result into a cache directory and serves it from there.
+- **The cache is by mtime.** A cached image is reused until the source is newer,
+  so a changed image is picked up without clearing anything.
 
-You can compare depage-graphics to [SLIR, Smart Lencioni Image Resizer](https://github.com/lencioni/SLIR).
-But where SLIR is only gd-based, you can use Imagemagick or Graphicsmagick as conversion tools to achieve better image quality.
+## Requirements
 
+- **PHP >= 8.3**
+- the `gd` extension, or the `imagick` extension
+- the imagemagick or graphicsmagick binaries, for the `im` and `gm` backends
 
-Basic Usage as Image Service
-----------------------------
+## Installation
 
-You can use the graphics class as an image service to automatically resize,
-crop, convert and optimize your images, or to generate thumbnails.
+```sh
+composer require depage/graphics
+```
 
-To convert your image you add specific action to your image:
+## Usage
 
-    /path-to/image.jpg.resize-400x400.jpg
-    /path-to/image.jpg.r400x400.jpg
-
-    /path-to/image.jpg.thumb-100x75.jpg
-    /path-to/image.jpg.t100x75.jpg
-
-    /path-to/image.jpg.crop-200x200-10x10.jpg
-    /path-to/image.jpg.c200x200-10x10.jpg
-
-You can also chain actions and parameters:
-
-    /path-to/image.png.resize-400x400.quality-50.background-ffffff.jpg
-    /path-to/image.png.r400x400.q50.bg-ffffff.jpg
-
-This would resize your image to 400x400px set the jpeg quality to 50 and
-add a white background for transparent pixels.
-
-
-### Basic image service ###
-
-Basic usage as image service with the gd library and no image optimization:
+Build a graphics object and describe the job:
 
 ```php
-<?php
-    require_once(__DIR__ . "/php/Graphics/Graphics.php");
+use Depage\Graphics\Graphics;
 
-    $imgurl = new Depage\Graphics\Imgurl();
-    $imgurl->render()->display();
+$graphics = Graphics::factory();
+
+$graphics
+    ->addResize(300, 200)
+    ->addCrop(100, 100)
+    ->render('photo.jpg', 'thumb.png');
 ```
 
-### Extended Usage with Options ###
+The source can be larger than the target; `addResize()` keeps the ratio and
+`addCrop()` cuts to the exact size.
 
-Extended usage as image service with the imagemagick as conversion utility
-and jpegtran and optipng as optimization tools:
+### Backends
 
 ```php
-<?php
-    require_once(__DIR__ . "/php/Graphics/Graphics.php");
-
-    $imgurl = new Depage\Graphics\Imgurl(array(
-        'extension' => "im",
-        'executable' => "/usr/bin/convert",
-        'optimize' => true,
-        'optimizers' => array(
-            'jpegtran' => "/usr/bin/jpegtran",
-            'optipng' => "/usr/bin/optipng",
-        ),
-    ));
-    $imgurl->render()->display();
+$graphics = Graphics::factory(['extension' => 'gd']);        // the default
+$graphics = Graphics::factory(['extension' => 'imagick']);   // the php extension
+$graphics = Graphics::factory(['extension' => 'im']);        // the convert binary
+$graphics = Graphics::factory(['extension' => 'gm']);        // the gm binary
 ```
 
-
-Usage as Image-Editing/Conversion Tool
---------------------------------------
+`im` and `gm` look for their binary with `which()` and fall back to gd with a
+warning when it is missing. An explicit path skips the lookup:
 
 ```php
-<?php
-    require_once(__DIR__ . "/php/Graphics/Graphics.php");
-
-    $graphics = new Depage\Graphics\Graphics(array(
-        'extension' => "im",
-        'executable' => "/usr/bin/convert",
-        'optimize' => true,
-        'optimizers' => array(
-            'jpegtran' => "/usr/bin/jpegtran",
-            'optipng' => "/usr/bin/optipng",
-        ),
-    ));
-    $graphics->addResize(400, 400);
-    $graphics->addBackground("#ffffff");
-
-    $graphics->render("sourceImage.png", "targetImage.jpg");
+$graphics = Graphics::factory(['extension' => 'im', 'executable' => '/usr/bin/convert']);
 ```
 
+### Actions
 
-Webserver Configuration
------------------------
-
-### nginx ###
-
-```
-location /basedirectory {
-    location ~ (?i)/basedirectory/(.*)\.(jpg|jpeg|gif|png)\.([^/]*)\.(jpg|jpeg|gif|png)$ {
-        rewrite (?i)^(/basedirectory)/(?!lib/cache/graphics)(.*)$ $1/lib/cache/graphics/$2 last;
-
-        try_files $uri /basedirectory/lib/global/getimage.php;
-    }
-
-    try_files $uri $uri/;
-}
+```php
+$graphics->addResize($width, $height);              // keep the ratio
+$graphics->addCrop($width, $height, $x, $y);        // cut to an exact size
+$graphics->addThumb($width, $height);               // a thumbnail
+$graphics->addThumbfill($width, $height, $cx, $cy); // fill a square, centred
+$graphics->addBackground('#ffffff');                // behind a transparent image
+$graphics->setQuality(80);
 ```
 
+`addThumbfill()` takes the centre as a percentage, so `addThumbfill(200, 200)`
+centres the crop.
 
-### Apache ###
+Which formats a backend handles:
 
-@todo
-
-### .htacess ###
-
-```
-RewriteEngine       on
-RewriteBase         /
-
-RewriteCond         %{REQUEST_FILENAME}   !-s
-RewriteRule         ^(?!lib/cache/graphics)(.*)\.(jpg|jpeg|png|gif)\.([^/]*)\.(jpg|jpeg|png|gif)$ /lib/cache/graphics/$0
-
-RewriteCond         %{REQUEST_FILENAME}   !-s
-RewriteRule         ^lib/cache/graphics/(.*)\.(jpg|jpeg|png|gif)\.([^/]*)\.(jpg|jpeg)$ /lib/global/getimage.php [T=image/jpeg]
-
-RewriteCond         %{REQUEST_FILENAME}   !-s
-RewriteRule         ^lib/cache/graphics/(.*)\.(jpg|jpeg|png|gif)\.([^/]*)\.(png)$ /lib/global/getimage.php [T=image/png]
-
-RewriteCond         %{REQUEST_FILENAME}   !-s
-RewriteRule         ^lib/cache/graphics/(.*)\.(jpg|jpeg|png|gif)\.([^/]*)\.(gif)$ /lib/global/getimage.php [T=image/gif]
+```php
+$graphics->canRead('webp');       // true
+$graphics->canWrite('pdf');       // false
 ```
 
+### Options
 
-Install Using Composer
-----------------------
-Get composer at <http://getcomposer.org> and then just add this to your composer.json.
+```php
+$graphics = Graphics::factory([
+    'extension' => 'im',
+    'quality' => 80,
+    'format' => 'webp',
+    'background' => 'transparent',
+    'optimize' => true,
+    'optimizers' => ['pngcrush', 'optipng'],
+    'limits' => ['memory' => '256MiB', 'map' => '512MiB'],
+]);
+```
 
-    {
-        "require": {
-            "depage/graphics": "dev/master"
-        }
-    }
+`optimize` runs the optimizers over the rendered file. `limits` are the imagick
+memory limits.
 
-Now run
+### Urls
 
-    composer install
+`Imgurl` takes the actions from the url itself. The actions sit between the
+source and the output extension:
 
-to install the current version of depage-graphics into your vendor dir.
+```
+https://example.com/photo.jpg.resize-300x200.quality-80.png
+```
 
+```php
+use Depage\Graphics\Imgurl;
 
-Prerequisites
--------------
+$imgurl = new Imgurl([
+    'extension' => 'gd',
+    'baseUrl' => 'https://example.com/',
+    'cachePath' => '/var/cache/depage/graphics/',
+    'relPath' => '/var/www/example/',
+]);
 
-- PHP 5.3 with following modules
-- gd support
-- external binaries (optional)
-    - convert
-    - gm
-    - jpegtran
-    - jpegoptim
-    - optipng
-    - pngcrush
+$imgurl->render()->display();
+```
 
-For more information
---------------------
+`render()` without an argument uses the current request, and `display()` sends
+the headers and the image. The result is written to `cachePath` and reused
+while the source is unchanged.
 
-You can fork us at:
-http://github.com/depage/depage-graphics/
+The actions and their shortcuts:
 
-For more information about depage-cms go to:
-http://www.depagecms.net/
+| action | shortcut | parameters |
+| --- | --- | --- |
+| `resize` | `r` | `300x200` |
+| `crop` | `c` | `100x100`, or `100x100-10-20` for the offset |
+| `thumb` | `t` | `150x150` |
+| `thumbfill` | `tf` | `200x200`, or `200x200-40-60` for the centre |
+| `background` | `bg` | `ffffff` |
+| `quality` | `q` | `80` |
 
-License (dual)
---------------
+Several actions chain, separated by a dot:
 
-- GPL2: http://www.gnu.org/licenses/gpl-2.0.html
-- MIT: http://www.opensource.org/licenses/mit-license.php
+```
+https://example.com/photo.jpg.thumbfill-200x200.crop-100x100.q80.png
+```
 
+Paths can also be given without an http base, by defining `DEPAGE_PATH` and
+`DEPAGE_CACHE_PATH`.
+
+## Development
+
+```sh
+make test       # run the PHPUnit test suite
+make cs         # check the code style
+make compat     # check the PHP version compatibility
+make doc        # generate the API documentation
+```
+
+## License (dual)
+
+- GPL-2.0: <https://www.gnu.org/licenses/gpl-2.0.html>
+- MIT: <https://opensource.org/licenses/MIT>
