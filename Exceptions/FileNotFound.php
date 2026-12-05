@@ -1,6 +1,6 @@
 <?php
 /**
- * @file     graphics_file_not_found_exception.php
+ * @file     Exceptions/FileNotFound.php
  * @brief    Input file not found exception
  *
  * @author   Frank Hellenkamp <jonas@depage.net>

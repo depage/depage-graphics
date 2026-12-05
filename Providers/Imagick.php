@@ -1,7 +1,7 @@
 <?php
 
 /**
- * @file    Imagick.php
+ * @file    Providers/Imagick.php
  *
  * description
  *

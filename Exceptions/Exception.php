@@ -1,6 +1,6 @@
 <?php
 /**
- * @file     graphics_exception.php
+ * @file     Exceptions/Exception.php
  * @brief    general graphics related exception class
  *
  * @author   Frank Hellenkamp <jonas@depage.net>

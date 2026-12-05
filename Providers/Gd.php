@@ -1,7 +1,7 @@
 <?php
 
 /**
- * @file    graphics_gd.php
+ * @file    Providers/Gd.php
  * @brief   PHP GD extension interface
  *
  * @author  Frank Hellenkamp <jonas@depage.net>

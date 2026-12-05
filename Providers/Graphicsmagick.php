@@ -1,7 +1,7 @@
 <?php
 
 /**
- * @file    graphics_graphicsmagick.php
+ * @file    Providers/Graphicsmagick.php
  * @brief   GraphicsMagick interface
  *
  * @author  Frank Hellenkamp <jonas@depage.net>

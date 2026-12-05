@@ -1,7 +1,7 @@
 <?php
 
 /**
- * @file    graphics.php
+ * @file    Graphics.php
  * @brief   Main graphics class
  *
  * @author  Frank Hellenkamp <jonas@depage.net>
