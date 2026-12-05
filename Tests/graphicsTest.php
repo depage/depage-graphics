@@ -57,6 +57,48 @@ class graphicsTest extends TestCase
     }
     // }}}
 
+    // {{{ testCanReadAndCanWrite()
+    /**
+     * Tests canRead() and canWrite().
+     *
+     * canWrite() had a second unconditional return statement after the first
+     * one, which made it unreachable and answered "png" only. Every provider
+     * writes all of the formats, so the black box suite silently skipped every
+     * permutation it did not cover.
+     **/
+    public function testCanReadAndCanWrite()
+    {
+        foreach (['gd', 'imagick', 'im', 'gm'] as $extension) {
+            $graphics = Graphics::factory(array('extension' => $extension, 'executable' => 'bin'));
+
+            foreach (array('jpg', 'jpeg', 'png', 'gif', 'webp') as $format) {
+                $this->assertTrue(
+                    $graphics->canRead($format),
+                    "{$extension} should read {$format}",
+                );
+
+                $this->assertTrue(
+                    $graphics->canWrite($format),
+                    "{$extension} should write {$format}",
+                );
+            }
+
+            $this->assertFalse($graphics->canWrite('pdf'), "{$extension} should not write pdf");
+        }
+
+        // the imagick extension reads the documents as well
+        $imagick = Graphics::factory(array('extension' => 'imagick'));
+
+        foreach (array('tif', 'tiff', 'pdf', 'eps') as $format) {
+            $this->assertTrue($imagick->canRead($format), "imagick should read {$format}");
+        }
+
+        // and nothing else
+        $this->assertFalse($imagick->canRead('svg'));
+        $this->assertFalse(Graphics::factory()->canRead('pdf'), 'gd should not read pdf');
+    }
+    // }}}
+
     // {{{ testAddBackground()
     /**
      * Tests background setter.

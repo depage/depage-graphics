@@ -200,11 +200,10 @@ abstract class Graphics
      * @brief   Checks if extension supports writing file type
      *
      * @param  string $ext file extension
-     * @return bool   true if image type can be read
+     * @return bool   true if image type can be written
      **/
     public function canWrite($ext)
     {
-        return in_array($ext, ['png']);
         return in_array($ext, ['jpg', 'jpeg', 'png', 'gif', 'webp']);
     }
     // }}}
