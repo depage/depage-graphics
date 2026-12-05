@@ -15,8 +15,7 @@ jobs:
         php: ['8.3', '8.4', '8.5']
 
     steps:
-      - name: Checkout
-        uses: actions/checkout@v7
+      - uses: actions/checkout@v7
 
       - name: Install image tools
         run: sudo apt-get update && sudo apt-get install -y imagemagick graphicsmagick optipng pngcrush jpegoptim libjpeg-progs
@@ -27,22 +26,7 @@ jobs:
           extensions: gd, imagick
           coverage: none
 
-      - uses: ramsey/composer-install@v3
+      - uses: ramsey/composer-install@v4
 
-      - name: Get composer cache directory
-        id: composer-cache
-        shell: bash
-        run: echo "dir=$(composer config cache-files-dir)" >> $GITHUB_OUTPUT
-
-      - name: Cache composer dependencies
-        uses: actions/cache@v6
-        with:
-          path: ${{ steps.composer-cache.outputs.dir }}
-          key: ${{ runner.os }}-composer-${{ hashFiles('**/composer.json') }}
-          restore-keys: ${{ runner.os }}-composer-
-
-      - name: Install Composer dependencies
-        run: composer install --no-progress --prefer-dist --optimize-autoloader
-
-      - name: Test with phpunit
-        run: vendor/bin/phpunit --bootstrap Tests/bootstrap.php --no-coverage --process-isolation Tests
+      - name: Run tests
+        run: vendor/bin/phpunit --no-coverage --configuration Tests/PhpUnit.xml Tests/
