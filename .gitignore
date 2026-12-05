@@ -1,5 +1,7 @@
 /vendor/
 /.phpunit.cache/
+/Tests/.phpunit.cache/
 /.php-cs-fixer.cache
 /Tests/output/
 /Tests/phpunit/
+.DS_Store
