@@ -30,6 +30,15 @@
     </tab>
     <tab type="pages" visible="no" title="" intro=""/>
     <tab type="modules" visible="no" title="" intro=""/>
+    
+    <tab type="user" url="." title=""/>
+
+    <tab type="user" url="https://github.com/depage/depage-graphics" title="GitHub"/>
+    <tab type="user" url="https://github.com/depage/depage-graphics/issues" title="Issues"/>
+
+    <tab type="user" url="." title=""/>
+
+    <tab type="user" url="https://docs.depage.net" title="docs.depage.net"/>
   </navindex>
 
   <!-- Layout definition for a class page -->
